@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toolbox — Problem-Solving Web Suite</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .panel { display: none; }
+    .panel.active { display: block; animation: panelIn 0.22s ease-out both; }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .flashcard-stage { perspective: 1000px; }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      min-height: 210px;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard-inner.flipped { transform: rotateY(180deg); }
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flashcard-back { transform: rotateY(180deg); }
+    .drop-active { border-color: #10b981 !important; background-color: rgba(16, 185, 129, 0.08) !important; }
+    .kanban-col.drag-over { outline: 2px dashed #10b981; outline-offset: -4px; background-color: rgba(16, 185, 129, 0.06); }
+    .toast-enter { animation: toastIn 0.22s ease-out both; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+  <div class="min-h-full flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+              <path d="M2 17l10 5 10-5"></path>
+              <path d="M2 12l10 5 10-5"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold text-base leading-tight tracking-tight truncate">Toolbox</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 truncate">Problem-Solving Web Suite</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="cmdTrigger" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <span class="hidden sm:inline">Quick Jump</span>
+            <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Ctrl K</kbd>
+          </button>
+
+          <button id="shareStateBtn" type="button" title="Copy shareable URL with current app data" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-500 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+            <span class="hidden md:inline">Share Link</span>
+          </button>
+
+          <button id="themeToggle" type="button" aria-label="Toggle dark mode" class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-500 text-slate-700 dark:text-slate-200 transition">
+            <svg id="themeIconSun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tool Tabs Navigation -->
+      <nav aria-label="Tools navigation" class="border-t border-slate-100 dark:border-slate-800/70 bg-white/70 dark:bg-slate-950/70 overflow-x-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 py-2 min-w-max">
+          <button data-tab="split" type="button" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            Bill Splitter
+          </button>
+          <button data-tab="compress" type="button" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            Photo Compressor
+          </button>
+          <button data-tab="exams" type="button" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            Exam Tracker
+          </button>
+          <button data-tab="cards" type="button" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M12 8v8M8 12h8"></path></svg>
+            Flashcards
+          </button>
+          <button data-tab="focus" type="button" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            Focus Timer
+          </button>
+          <button data-tab="kanban" type="button" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"></rect><rect x="10" y="3" width="5" height="12" rx="1"></rect><rect x="17" y="3" width="4" height="15" rx="1"></rect></svg>
+            Kanban Board
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+      <!-- 1. BILL SPLITTER -->
+      <section id="panel-split" class="panel space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">Smart Bill Splitter</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Automatically settles group expenses in the fewest possible transfers.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="splitCurrency" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-medium">
+              <option value="NPR">NPR (Rs.)</option>
+              <option value="USD">USD ($)</option>
+              <option value="INR">INR (₹)</option>
+            </select>
+            <button id="copySettlementBtn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold hover:opacity-90 transition">Copy Summary</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Controls -->
+          <div class="lg:col-span-5 space-y-5">
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">People</h2>
+              <form id="addPersonForm" class="flex gap-2 mb-3">
+                <input id="personNameInput" type="text" maxlength="30" placeholder="Add a person (e.g. Aarav)" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Add</button>
+              </form>
+              <div id="peopleChips" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Add Expense</h2>
+              <form id="addExpenseForm" class="space-y-3">
+                <input id="expDesc" type="text" required maxlength="60" placeholder="What was it for? (e.g. Dinner, Taxi)" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Amount</label>
+                    <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Paid by</label>
+                    <select id="expPayer" required class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-500 mb-1.5">Split between</label>
+                  <div id="expParticipants" class="flex flex-wrap gap-2"></div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Add Expense</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right: Results -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div class="text-xs font-medium text-slate-500">Total Spent</div>
+                <div id="splitTotal" class="text-xl font-bold mt-1">NPR 0</div>
+              </div>
+              <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div class="text-xs font-medium text-slate-500">Expenses</div>
+                <div id="splitCount" class="text-xl font-bold mt-1">0</div>
+              </div>
+              <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 col-span-2 sm:col-span-1">
+                <div class="text-xs font-medium text-slate-500">Transfers Needed</div>
+                <div id="splitTransferCount" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">0</div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/30 p-5">
+              <h2 class="text-sm font-semibold text-emerald-800 dark:text-emerald-300 mb-3">Who Owes Whom (Minimum Transfers)</h2>
+              <div id="settlementList" class="space-y-2"></div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Expense Log</h2>
+                <button id="clearExpensesBtn" type="button" class="text-xs font-medium text-rose-600 hover:underline">Clear all</button>
+              </div>
+              <div id="expenseList" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PHOTO COMPRESSOR -->
+      <section id="panel-compress" class="panel space-y-6">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">Browser Photo Compressor</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Shrink JPG, PNG, or WebP photos right in your browser for forms with strict KB limits. Your image never leaves your device.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 space-y-5">
+            <label id="dropZone" for="imageInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl bg-white dark:bg-slate-900 p-8 text-center cursor-pointer hover:border-emerald-500 transition">
+              <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              </div>
+              <div class="font-semibold text-sm">Click to upload or drag &amp; drop a photo</div>
+              <div class="text-xs text-slate-500 mt-1">Supports JPEG, PNG, WebP</div>
+              <input id="imageInput" type="file" accept="image/*" class="hidden" />
+            </label>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-sm">
+              <div>
+                <div class="flex justify-between text-sm font-medium mb-1">
+                  <span>Quality</span>
+                  <span id="qualityVal" class="text-emerald-600 dark:text-emerald-400 font-semibold">75%</span>
+                </div>
+                <input id="qualitySlider" type="range" min="10" max="95" value="75" class="w-full accent-emerald-600" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-sm font-medium mb-1">
+                  <span>Max Width</span>
+                  <span id="maxWidthVal" class="text-emerald-600 dark:text-emerald-400 font-semibold">1280 px</span>
+                </div>
+                <input id="maxWidthSlider" type="range" min="400" max="2400" step="80" value="1280" class="w-full accent-emerald-600" />
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium mb-1">Output Format</label>
+                <select id="formatSelect" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm">
+                  <option value="image/jpeg">JPEG (Best for photos)</option>
+                  <option value="image/webp">WebP (Smallest size)</option>
+                </select>
+              </div>
+
+              <button id="downloadCompressedBtn" type="button" disabled class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold transition">
+                Download Compressed Image
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div class="grid grid-cols-3 gap-3">
+              <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div class="text-xs text-slate-500">Original</div>
+                <div id="origSizeLabel" class="text-lg font-bold mt-1">—</div>
+              </div>
+              <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div class="text-xs text-slate-500">Compressed</div>
+                <div id="compSizeLabel" class="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">—</div>
+              </div>
+              <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div class="text-xs text-slate-500">Saved</div>
+                <div id="savedLabel" class="text-lg font-bold mt-1">—</div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 min-h-[260px] flex items-center justify-center">
+              <div id="compressEmpty" class="text-center text-sm text-slate-400">
+                Upload a photo to preview the compressed result and dimensions.
+              </div>
+              <div id="compressPreviewWrap" class="hidden w-full space-y-2">
+                <img id="compressedPreview" alt="Compressed preview" class="max-h-80 max-w-full mx-auto rounded-xl object-contain border border-slate-200 dark:border-slate-800" />
+                <div id="dimLabel" class="text-center text-xs text-slate-500"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. EXAM TRACKER -->
+      <section id="panel-exams" class="panel space-y-6">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">Smart Exam Countdown &amp; Tracker</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Automatically ranks subjects by urgency using days remaining and your completion progress.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 h-fit shadow-sm">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3">Add Subject</h2>
+            <form id="addExamForm" class="space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Subject Name</label>
+                <input id="examSubject" type="text" required maxlength="50" placeholder="e.g. Data Structures" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Exam Date</label>
+                <input id="examDate" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-medium text-slate-500 mb-1">
+                  <span>Initial Progress</span>
+                  <span id="examInitPctVal">25%</span>
+                </div>
+                <input id="examInitPct" type="range" min="0" max="100" value="25" class="w-full accent-emerald-600" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Add Exam</button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-8 space-y-4">
+            <div id="topPriorityBanner" class="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 p-4 text-sm"></div>
+            <div id="examList" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SPACED REPETITION FLASHCARDS -->
+      <section id="panel-cards" class="panel space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">Spaced-Repetition Flashcards</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Review cards right before you forget them using smart review intervals (1d → 3d → 7d → 14d).</p>
+          </div>
+          <div class="text-sm font-semibold px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900">
+            Due Today: <span id="dueCount">0</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 space-y-4">
+            <div id="flashcardArea" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500 mb-3">
+                <span id="cardDeckLabel">Deck Review</span>
+                <span id="cardIntervalLabel"></span>
+              </div>
+              <div class="flashcard-stage cursor-pointer" id="flashcardStage">
+                <div class="flashcard-inner" id="flashcardInner">
+                  <div class="flashcard-face rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-6 flex flex-col items-center justify-center text-center">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-2">Question</div>
+                    <div id="cardFrontText" class="text-lg font-semibold leading-relaxed"></div>
+                    <div class="text-xs text-slate-400 mt-4">Tap card to reveal answer</div>
+                  </div>
+                  <div class="flashcard-face flashcard-back rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 p-6 flex flex-col items-center justify-center text-center">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 mb-2">Answer</div>
+                    <div id="cardBackText" class="text-base font-medium leading-relaxed"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="cardControls" class="grid grid-cols-3 gap-3 mt-5">
+                <button data-rate="again" type="button" class="rate-btn py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-sm font-semibold border border-rose-200 dark:border-rose-900 transition">Again · 1d</button>
+                <button data-rate="good" type="button" class="rate-btn py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-sm font-semibold border border-sky-200 dark:border-sky-900 transition">Good · 3d</button>
+                <button data-rate="easy" type="button" class="rate-btn py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-sm font-semibold border border-emerald-200 dark:border-emerald-900 transition">Easy · 7d</button>
+              </div>
+              <div id="cardsDoneState" class="hidden text-center py-8 space-y-3">
+                <div class="text-xl font-bold">All caught up!</div>
+                <p class="text-sm text-slate-500">You've reviewed every card due today. Add more cards or practice all again.</p>
+                <button id="reviewAllBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Practice All Cards</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-5">
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3">Create Card</h2>
+              <form id="addCardForm" class="space-y-3">
+                <input id="cardFrontInput" type="text" required maxlength="180" placeholder="Question or term" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <textarea id="cardBackInput" rows="3" required maxlength="300" placeholder="Answer or explanation" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Add Flashcard</button>
+              </form>
+            </div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3">All Cards (<span id="totalCardsCount">0</span>)</h2>
+              <div id="allCardsList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. FOCUS TIMER + AMBIENT NOISE -->
+      <section id="panel-focus" class="panel space-y-6">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">Focus Timer &amp; Ambient Sound</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Pomodoro timer paired with synthesized ambient noise generated directly in your browser.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-5xl">
+          <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 flex flex-col items-center shadow-sm">
+            <div class="flex gap-2 mb-6">
+              <button data-mode="focus" data-min="25" type="button" class="mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Focus · 25m</button>
+              <button data-mode="short" data-min="5" type="button" class="mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Short Break · 5m</button>
+              <button data-mode="long" data-min="15" type="button" class="mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Long Break · 15m</button>
+            </div>
+
+            <div class="relative w-56 h-56 flex items-center justify-center">
+              <svg class="w-56 h-56 -rotate-90" viewBox="0 0 220 220">
+                <circle cx="110" cy="110" r="98" fill="none" stroke="currentColor" stroke-width="10" class="text-slate-200 dark:text-slate-800"></circle>
+                <circle id="timerRing" cx="110" cy="110" r="98" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="615.75" stroke-dashoffset="0" class="text-emerald-500 transition-[stroke-dashoffset] duration-300"></circle>
+              </svg>
+              <div class="absolute text-center">
+                <div id="timerDisplay" class="text-5xl font-extrabold tabular-nums tracking-tight">25:00</div>
+                <div id="timerStatusLabel" class="text-xs font-medium text-slate-500 mt-1">Ready to focus</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 mt-7">
+              <button id="timerStartBtn" type="button" class="px-7 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Start</button>
+              <button id="timerResetBtn" type="button" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold transition">Reset</button>
+            </div>
+
+            <div class="mt-5 text-xs text-slate-500">Sessions completed today: <span id="sessionsCompleted" class="font-bold text-slate-800 dark:text-slate-200">0</span></div>
+          </div>
+
+          <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-sm h-fit">
+            <div>
+              <h2 class="text-base font-bold">Ambient Sound Generator</h2>
+              <p class="text-xs text-slate-500 mt-1">Built with the Web Audio API — no MP3 downloads required.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button data-sound="off" type="button" class="sound-btn px-3 py-3 rounded-xl border text-sm font-semibold transition">Off</button>
+              <button data-sound="rain" type="button" class="sound-btn px-3 py-3 rounded-xl border text-sm font-semibold transition">Soft Rain</button>
+              <button data-sound="brown" type="button" class="sound-btn px-3 py-3 rounded-xl border text-sm font-semibold transition">Brown Noise</button>
+              <button data-sound="white" type="button" class="sound-btn px-3 py-3 rounded-xl border text-sm font-semibold transition">White Noise</button>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-500 mb-1.5">
+                <span>Volume</span>
+                <span id="volumeVal">35%</span>
+              </div>
+              <input id="volumeSlider" type="range" min="0" max="100" value="35" class="w-full accent-emerald-600" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. KANBAN BOARD -->
+      <section id="panel-kanban" class="panel space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">Drag-and-Drop Kanban Board</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Organize tasks across To Do, Doing, and Done with auto-save and instant URL sharing.</p>
+          </div>
+          <form id="addTaskForm" class="flex flex-wrap sm:flex-nowrap gap-2">
+            <input id="taskTitleInput" type="text" required maxlength="80" placeholder="Add a new task..." class="flex-1 sm:w-64 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <select id="taskPriorityInput" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Add Task</button>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="kanban-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 p-4 min-h-[340px]" data-col="todo">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> To Do</h2>
+              <span id="count-todo" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+            </div>
+            <div id="col-todo" class="space-y-2.5"></div>
+          </div>
+
+          <div class="kanban-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 p-4 min-h-[340px]" data-col="doing">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Doing</h2>
+              <span id="count-doing" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+            </div>
+            <div id="col-doing" class="space-y-2.5"></div>
+          </div>
+
+          <div class="kanban-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 p-4 min-h-[340px]" data-col="done">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Done</h2>
+              <span id="count-done" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+            </div>
+            <div id="col-done" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+      Everything runs locally in your browser and auto-saves automatically. Press <kbd class="px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 font-semibold">Ctrl+K</kbd> anytime to jump between tools.
+    </footer>
+  </div>
+
+  <!-- Command Palette Modal (Ctrl+K) -->
+  <div id="cmdModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-start justify-center pt-20 px-4">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+        <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+        <input id="cmdSearchInput" type="text" placeholder="Jump to a tool or action..." class="w-full bg-transparent text-sm focus:outline-none" />
+        <button id="cmdCloseBtn" type="button" class="text-xs px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-slate-500">Esc</button>
+      </div>
+      <div id="cmdResults" class="max-h-72 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'toolbox_suite_v1';
+      const DAY_MS = 86400000;
+
+      const defaultState = () => {
+        const d = (offset) => {
+          const dt = new Date(Date.now() + offset * DAY_MS);
+          return dt.toISOString().slice(0, 10);
+        };
+        return {
+          theme: 'light',
+          activeTab: 'split',
+          split: {
+            currency: 'NPR',
+            people: ['Ankit', 'Aarav', 'Riya'],
+            expenses: [
+              { id: 'e1', desc: 'Lunch & Tea', amount: 1200, payer: 'Ankit', participants: ['Ankit', 'Aarav', 'Riya'] },
+              { id: 'e2', desc: 'Cab Ride', amount: 600, payer: 'Aarav', participants: ['Ankit', 'Aarav', 'Riya'] }
+            ]
+          },
+          exams: [
+            { id: 'x1', subject: 'Data Structures & Algorithms', date: d(5), progress: 45 },
+            { id: 'x2', subject: 'Database Management Systems', date: d(12), progress: 65 },
+            { id: 'x3', subject: 'Web Technology', date: d(20), progress: 80 }
+          ],
+          cards: [
+            { id: 'c1', front: 'What does localStorage do in a browser?', back: 'Stores key-value string data persistently on the user device with no expiration date.', interval: 1, dueAt: Date.now() - 1000 },
+            { id: 'c2', front: 'What is the time complexity of binary search?', back: 'O(log n), because the search space halves on every step.', interval: 1, dueAt: Date.now() - 1000 },
+            { id: 'c3', front: 'Why use debouncing on input events?', back: 'To delay firing an expensive function until the user pauses typing for a set duration.', interval: 1, dueAt: Date.now() - 1000 }
+          ],
+          kanban: [
+            { id: 'k1', title: 'Polish portfolio mobile layout', col: 'doing', priority: 'high' },
+            { id: 'k2', title: 'Test photo compressor with large JPG', col: 'todo', priority: 'medium' },
+            { id: 'k3', title: 'Push updates to GitHub Pages', col: 'done', priority: 'low' }
+          ],
+          sessionsCompleted: 0
+        };
+      };
+
+      const loadState = () => {
+        // Check share link in URL hash first
+        try {
+          if (location.hash.startsWith('#share=')) {
+            const encoded = decodeURIComponent(location.hash.slice(7));
+            const decoded = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+            if (decoded && decoded.split && decoded.kanban) {
+              return { ...defaultState(), ...decoded };
+            }
+          }
+        } catch (e) { /* Ignore malformed share link */ }
+
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return { ...defaultState(), ...parsed };
+          }
+        } catch (e) { /* Ignore storage errors */ }
+        return defaultState();
+      };
+
+      let state = loadState();
+      let saveTimer = null;
+
+      const saveState = () => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        }, 120);
+      };
+
+      const uid = () => 'id_' + Math.random().toString(36).slice(2, 9);
+
+      const escapeHtml = (str) => String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+      const toast = (msg, tone = 'success') => {
+        const wrap = document.getElementById('toastWrap');
+        const el = document.createElement('div');
+        const color = tone === 'error'
+          ? 'bg-rose-600 text-white'
+          : tone === 'info'
+          ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+          : 'bg-emerald-600 text-white';
+        el.className = `toast-enter px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg pointer-events-auto ${color}`;
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2400);
+      };
+
+      const copyText = async (text, okMsg = 'Copied to clipboard') => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          toast(okMsg);
+        } catch (e) {
+          toast('Could not copy automatically', 'error');
+        }
+      };
+
+      // Theme
+      const applyTheme = (theme) => {
+        state.theme = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.classList.toggle('dark', state.theme === 'dark');
+        saveState();
+      };
+      applyTheme(state.theme);
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      });
+
+      // Tabs
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+      const panels = Array.from(document.querySelectorAll('.panel'));
+      const switchTab = (tab) => {
+        const valid = ['split', 'compress', 'exams', 'cards', 'focus', 'kanban'];
+        const target = valid.includes(tab) ? tab : 'split';
+        state.activeTab = target;
+        tabBtns.forEach((b) => {
+          const active = b.dataset.tab === target;
+          b.className = `tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition ${
+            active
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`;
+        });
+        panels.forEach((p) => p.classList.toggle('active', p.id === `panel-${target}`));
+        saveState();
+      };
+      tabBtns.forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      // Shareable URL state
+      document.getElementById('shareStateBtn').addEventListener('click', () => {
+        try {
+          const payload = {
+            split: state.split,
+            exams: state.exams,
+            cards: state.cards,
+            kanban: state.kanban,
+            activeTab: state.activeTab
+          };
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+          const url = `${location.href.split('#')[0]}#share=${encodeURIComponent(encoded)}`;
+          copyText(url, 'Shareable link copied!');
+        } catch (e) {
+          toast('Unable to create share link', 'error');
+        }
+      });
+
+      // Command Palette (Ctrl+K)
+      const cmdModal = document.getElementById('cmdModal');
+      const cmdInput = document.getElementById('cmdSearchInput');
+      const cmdResults = document.getElementById('cmdResults');
+      const commands = [
+        { label: 'Bill Splitter', hint: 'Split group expenses', run: () => switchTab('split') },
+        { label: 'Photo Compressor', hint: 'Shrink image KB size', run: () => switchTab('compress') },
+        { label: 'Exam Tracker', hint: 'Countdown & priority ranking', run: () => switchTab('exams') },
+        { label: 'Flashcards', hint: 'Spaced-repetition study deck', run: () => switchTab('cards') },
+        { label: 'Focus Timer', hint: 'Pomodoro + ambient sounds', run: () => switchTab('focus') },
+        { label: 'Kanban Board', hint: 'Drag-and-drop task board', run: () => switchTab('kanban') },
+        { label: 'Toggle Dark / Light Mode', hint: 'Switch theme', run: () => applyTheme(state.theme === 'dark' ? 'light' : 'dark') },
+        { label: 'Copy Shareable Link', hint: 'Encode state in URL', run: () => document.getElementById('shareStateBtn').click() }
+      ];
+      const renderCmdResults = (query = '') => {
+        const q = query.trim().toLowerCase();
+        const filtered = commands.filter((c) => !q || c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q));
+        cmdResults.innerHTML = filtered.length
+          ? filtered.map((c, idx) => `
+              <button type="button" data-cmd-idx="${commands.indexOf(c)}" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition ${idx === 0 ? 'bg-slate-50 dark:bg-slate-800/60' : ''}">
+                <span class="text-sm font-semibold">${escapeHtml(c.label)}</span>
+                <span class="text-xs text-slate-500">${escapeHtml(c.hint)}</span>
+              </button>`).join('')
+          : '<div class="px-3 py-6 text-center text-xs text-slate-500">No matching commands</div>';
+        cmdResults.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            commands[Number(btn.dataset.cmdIdx)].run();
+            closeCmd();
+          });
+        });
+      };
+      const openCmd = () => {
+        cmdModal.classList.remove('hidden');
+        cmdInput.value = '';
+        renderCmdResults('');
+        setTimeout(() => cmdInput.focus(), 10);
+      };
+      const closeCmd = () => cmdModal.classList.add('hidden');
+      document.getElementById('cmdTrigger').addEventListener('click', openCmd);
+      document.getElementById('cmdCloseBtn').addEventListener('click', closeCmd);
+      cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmd(); });
+      cmdInput.addEventListener('input', () => renderCmdResults(cmdInput.value));
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          cmdModal.classList.contains('hidden') ? openCmd() : closeCmd();
+        } else if (e.key === 'Escape' && !cmdModal.classList.contains('hidden')) {
+          closeCmd();
+        }
+      });
+
+      /* ---------------- 1. BILL SPLITTER ---------------- */
+      const splitCurrencyEl = document.getElementById('splitCurrency');
+      splitCurrencyEl.value = state.split.currency || 'NPR';
+      const fmtMoney = (amt) => `${state.split.currency} ${Number(amt).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
+      const computeSettlements = () => {
+        const balances = {};
+        state.split.people.forEach((p) => (balances[p] = 0));
+        state.split.expenses.forEach((exp) => {
+          if (!exp.participants.length) return;
+          const share = exp.amount / exp.participants.length;
+          if (balances[exp.payer] === undefined) balances[exp.payer] = 0;
+          balances[exp.payer] += exp.amount;
+          exp.participants.forEach((person) => {
+            if (balances[person] === undefined) balances[person] = 0;
+            balances[person] -= share;
+          });
+        });
+
+        const debtors = [];
+        const creditors = [];
+        Object.entries(balances).forEach(([name, bal]) => {
+          const rounded = Math.round(bal * 100) / 100;
+          if (rounded < -0.01) debtors.push({ name, amt: -rounded });
+          else if (rounded > 0.01) creditors.push({ name, amt: rounded });
+        });
+        debtors.sort((a, b) => b.amt - a.amt);
+        creditors.sort((a, b) => b.amt - a.amt);
+
+        const txns = [];
+        let i = 0, j = 0;
+        while (i < debtors.length && j < creditors.length) {
+          const pay = Math.min(debtors[i].amt, creditors[j].amt);
+          if (pay > 0.01) {
+            txns.push({ from: debtors[i].name, to: creditors[j].name, amt: Math.round(pay * 100) / 100 });
+          }
+          debtors[i].amt -= pay;
+          creditors[j].amt -= pay;
+          if (debtors[i].amt < 0.01) i++;
+          if (creditors[j].amt < 0.01) j++;
+        }
+        return txns;
+      };
+
+      const renderSplit = () => {
+        const peopleChips = document.getElementById('peopleChips');
+        peopleChips.innerHTML = state.split.people.map((p) => `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+            ${escapeHtml(p)}
+            ${state.split.people.length > 2 ? `<button type="button" data-del-person="${escapeHtml(p)}" class="text-slate-400 hover:text-rose-500">×</button>` : ''}
+          </span>`).join('');
+        peopleChips.querySelectorAll('[data-del-person]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const name = btn.dataset.delPerson;
+            state.split.people = state.split.people.filter((p) => p !== name);
+            state.split.expenses = state.split.expenses
+              .map((ex) => ({ ...ex, participants: ex.participants.filter((p) => p !== name) }))
+              .filter((ex) => ex.payer !== name && ex.participants.length > 0);
+            renderSplit(); saveState();
+          });
+        });
+
+        const payerSel = document.getElementById('expPayer');
+        payerSel.innerHTML = state.split.people.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        document.getElementById('expParticipants').innerHTML = state.split.people.map((p) => `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium cursor-pointer">
+            <input type="checkbox" value="${escapeHtml(p)}" checked class="accent-emerald-600 exp-part-cb" />
+            ${escapeHtml(p)}
+          </label>`).join('');
+
+        const total = state.split.expenses.reduce((s, e) => s + e.amount, 0);
+        const txns = computeSettlements();
+        document.getElementById('splitTotal').textContent = fmtMoney(total);
+        document.getElementById('splitCount').textContent = state.split.expenses.length;
+        document.getElementById('splitTransferCount').textContent = txns.length;
+
+        const settleEl = document.getElementById('settlementList');
+        settleEl.innerHTML = txns.length
+          ? txns.map((t) => `
+              <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 text-sm">
+                <div><span class="font-semibold">${escapeHtml(t.from)}</span> <span class="text-slate-400">pays</span> <span class="font-semibold">${escapeHtml(t.to)}</span></div>
+                <span class="font-bold text-emerald-600 dark:text-emerald-400">${fmtMoney(t.amt)}</span>
+              </div>`).join('')
+          : '<div class="text-sm text-emerald-700/80 dark:text-emerald-300/80">Everything is settled evenly!</div>';
+
+        const expList = document.getElementById('expenseList');
+        expList.innerHTML = state.split.expenses.length
+          ? state.split.expenses.map((ex) => `
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold truncate">${escapeHtml(ex.desc)}</div>
+                  <div class="text-xs text-slate-500">Paid by ${escapeHtml(ex.payer)} · Split: ${ex.participants.map(escapeHtml).join(', ')}</div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <span class="text-sm font-bold">${fmtMoney(ex.amount)}</span>
+                  <button type="button" data-del-exp="${ex.id}" class="text-xs text-slate-400 hover:text-rose-500">Delete</button>
+                </div>
+              </div>`).join('')
+          : '<div class="py-6 text-center text-sm text-slate-400">No expenses yet. Add one on the left.</div>';
+        expList.querySelectorAll('[data-del-exp]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.split.expenses = state.split.expenses.filter((e) => e.id !== btn.dataset.delExp);
+            renderSplit(); saveState();
+          });
+        });
+      };
+
+      splitCurrencyEl.addEventListener('change', () => { state.split.currency = splitCurrencyEl.value; renderSplit(); saveState(); });
+      document.getElementById('addPersonForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('personNameInput');
+        const name = inp.value.trim();
+        if (!name) return;
+        if (state.split.people.includes(name)) return toast('Person already added', 'error');
+        state.split.people.push(name);
+        inp.value = '';
+        renderSplit(); saveState();
+        toast(`Added ${name}`);
+      });
+      document.getElementById('addExpenseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const desc = document.getElementById('expDesc').value.trim();
+        const amount = parseFloat(document.getElementById('expAmount').value);
+        const payer = document.getElementById('expPayer').value;
+        const participants = Array.from(document.querySelectorAll('.exp-part-cb:checked')).map((c) => c.value);
+        if (!desc || !(amount > 0) || !participants.length) return toast('Fill all fields and pick at least one person', 'error');
+        state.split.expenses.unshift({ id: uid(), desc, amount, payer, participants });
+        e.target.reset();
+        renderSplit(); saveState();
+        toast('Expense added');
+      });
+      document.getElementById('clearExpensesBtn').addEventListener('click', () => {
+        state.split.expenses = [];
+        renderSplit(); saveState();
+        toast('Cleared expenses', 'info');
+      });
+      document.getElementById('copySettlementBtn').addEventListener('click', () => {
+        const txns = computeSettlements();
+        const total = state.split.expenses.reduce((s, e) => s + e.amount, 0);
+        const lines = [`Bill Split Summary (Total: ${fmtMoney(total)})`];
+        if (!txns.length) lines.push('All settled!');
+        else txns.forEach((t) => lines.push(`- ${t.from} pays ${t.to}: ${fmtMoney(t.amt)}`));
+        copyText(lines.join('\n'), 'Summary copied!');
+      });
+
+      /* ---------------- 2. PHOTO COMPRESSOR ---------------- */
+      let loadedImage = null;
+      let loadedFileSize = 0;
+      let loadedFileName = 'compressed';
+      let compressedBlob = null;
+
+      const formatBytes = (b) => b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(2)} MB`;
+
+      const runCompression = () => {
+        if (!loadedImage) return;
+        const quality = Number(document.getElementById('qualitySlider').value) / 100;
+        const maxW = Number(document.getElementById('maxWidthSlider').value);
+        const format = document.getElementById('formatSelect').value;
+        document.getElementById('qualityVal').textContent = `${Math.round(quality * 100)}%`;
+        document.getElementById('maxWidthVal').textContent = `${maxW} px`;
+
+        let w = loadedImage.width;
+        let h = loadedImage.height;
+        if (w > maxW) {
+          h = Math.round((h * maxW) / w);
+          w = maxW;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(loadedImage, 0, 0, w, h);
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          compressedBlob = blob;
+          const url = URL.createObjectURL(blob);
+          const imgEl = document.getElementById('compressedPreview');
+          if (imgEl.dataset.url) URL.revokeObjectURL(imgEl.dataset.url);
+          imgEl.src = url;
+          imgEl.dataset.url = url;
+          document.getElementById('compressEmpty').classList.add('hidden');
+          document.getElementById('compressPreviewWrap').classList.remove('hidden');
+          document.getElementById('origSizeLabel').textContent = formatBytes(loadedFileSize);
+          document.getElementById('compSizeLabel').textContent = formatBytes(blob.size);
+          const pct = loadedFileSize > 0 ? Math.max(0, Math.round((1 - blob.size / loadedFileSize) * 100)) : 0;
+          document.getElementById('savedLabel').textContent = `${pct}%`;
+          document.getElementById('dimLabel').textContent = `${w} × ${h} px`;
+          document.getElementById('downloadCompressedBtn').disabled = false;
+        }, format, quality);
+      };
+
+      const handleImageFile = (file) => {
+        if (!file || !file.type.startsWith('image/')) return toast('Please choose a valid image file', 'error');
+        loadedFileSize = file.size;
+        loadedFileName = file.name.replace(/\.[^.]+$/, '') || 'photo';
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => { loadedImage = img; runCompression(); toast('Photo loaded & compressed'); };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      document.getElementById('imageInput').addEventListener('change', (e) => handleImageFile(e.target.files[0]));
+      document.getElementById('qualitySlider').addEventListener('input', runCompression);
+      document.getElementById('maxWidthSlider').addEventListener('input', runCompression);
+      document.getElementById('formatSelect').addEventListener('change', runCompression);
+      document.getElementById('downloadCompressedBtn').addEventListener('click', () => {
+        if (!compressedBlob) return;
+        const ext = document.getElementById('formatSelect').value === 'image/webp' ? 'webp' : 'jpg';
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(compressedBlob);
+        a.download = `${loadedFileName}-compressed.${ext}`;
+        a.click();
+        toast('Download started');
+      });
+      const dropZone = document.getElementById('dropZone');
+      ['dragenter', 'dragover'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('drop-active'); }));
+      ['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('drop-active'); }));
+      dropZone.addEventListener('drop', (e) => handleImageFile(e.dataTransfer.files[0]));
+
+      /* ---------------- 3. EXAM TRACKER ---------------- */
+      const examInitPct = document.getElementById('examInitPct');
+      examInitPct.addEventListener('input', () => { document.getElementById('examInitPctVal').textContent = `${examInitPct.value}%`; });
+
+      const renderExams = () => {
+        const now = new Date(); now.setHours(0, 0, 0, 0);
+        const enriched = state.exams.map((ex) => {
+          const dt = new Date(ex.date + 'T00:00:00');
+          const daysLeft = Math.ceil((dt - now) / DAY_MS);
+          const remaining = Math.max(0, 100 - ex.progress);
+          const score = daysLeft <= 0 ? remaining * 10 : remaining / Math.max(1, daysLeft);
+          return { ...ex, daysLeft, score };
+        }).sort((a, b) => b.score - a.score);
+
+        const banner = document.getElementById('topPriorityBanner');
+        if (enriched.length) {
+          const top = enriched[0];
+          const when = top.daysLeft < 0 ? 'Past due' : top.daysLeft === 0 ? 'Today!' : `${top.daysLeft} day${top.daysLeft === 1 ? '' : 's'} left`;
+          banner.innerHTML = `<span class="font-bold">Top Focus Today:</span> ${escapeHtml(top.subject)} (${when}, ${top.progress}% ready)`;
+        } else {
+          banner.textContent = 'Add an exam to see which subject needs focus first.';
+        }
+
+        const list = document.getElementById('examList');
+        list.innerHTML = enriched.length
+          ? enriched.map((ex) => {
+              const badgeColor = ex.daysLeft <= 5
+                ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                : ex.daysLeft <= 12
+                ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+              const dayText = ex.daysLeft < 0 ? 'Ended' : ex.daysLeft === 0 ? 'Today' : `${ex.daysLeft}d left`;
+              return `
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 shadow-sm">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="font-semibold text-sm">${escapeHtml(ex.subject)}</div>
+                      <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(ex.date)}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeColor}">${dayText}</span>
+                      <button type="button" data-del-exam="${ex.id}" class="text-xs text-slate-400 hover:text-rose-500">Delete</button>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <input type="range" min="0" max="100" value="${ex.progress}" data-exam-slider="${ex.id}" class="flex-1 accent-emerald-600" />
+                    <span class="text-xs font-bold w-10 text-right">${ex.progress}%</span>
+                  </div>
+                </div>`;
+            }).join('')
+          : '<div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-400">No exams added yet.</div>';
+
+        list.querySelectorAll('[data-del-exam]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.exams = state.exams.filter((x) => x.id !== btn.dataset.delExam);
+            renderExams(); saveState();
+          });
+        });
+        list.querySelectorAll('[data-exam-slider]').forEach((sl) => {
+          sl.addEventListener('input', () => {
+            const target = state.exams.find((x) => x.id === sl.dataset.examSlider);
+            if (target) { target.progress = Number(sl.value); renderExams(); saveState(); }
+          });
+        });
+      };
+
+      document.getElementById('addExamForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const subject = document.getElementById('examSubject').value.trim();
+        const date = document.getElementById('examDate').value;
+        const progress = Number(examInitPct.value);
+        if (!subject || !date) return;
+        state.exams.push({ id: uid(), subject, date, progress });
+        e.target.reset();
+        examInitPct.value = 25;
+        document.getElementById('examInitPctVal').textContent = '25%';
+        renderExams(); saveState();
+        toast('Exam added');
+      });
+
+      /* ---------------- 4. FLASHCARDS ---------------- */
+      const flashInner = document.getElementById('flashcardInner');
+      let currentCardId = null;
+
+      const renderCards = () => {
+        const due = state.cards.filter((c) => c.dueAt <= Date.now());
+        document.getElementById('dueCount').textContent = due.length;
+        document.getElementById('totalCardsCount').textContent = state.cards.length;
+
+        const stage = document.getElementById('flashcardStage');
+        const controls = document.getElementById('cardControls');
+        const doneState = document.getElementById('cardsDoneState');
+
+        if (!due.length) {
+          currentCardId = null;
+          stage.classList.add('hidden');
+          controls.classList.add('hidden');
+          doneState.classList.remove('hidden');
+        } else {
+          const card = due[0];
+          currentCardId = card.id;
+          stage.classList.remove('hidden');
+          controls.classList.remove('hidden');
+          doneState.classList.add('hidden');
+          flashInner.classList.remove('flipped');
+          document.getElementById('cardFrontText').textContent = card.front;
+          document.getElementById('cardBackText').textContent = card.back;
+          document.getElementById('cardIntervalLabel').textContent = `Current interval: ${card.interval}d`;
+        }
+
+        const list = document.getElementById('allCardsList');
+        list.innerHTML = state.cards.map((c) => `
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-semibold truncate">${escapeHtml(c.front)}</div>
+              <div class="text-slate-500 mt-0.5">Interval: ${c.interval}d</div>
+            </div>
+            <button type="button" data-del-card="${c.id}" class="text-slate-400 hover:text-rose-500 shrink-0">Delete</button>
+          </div>`).join('');
+        list.querySelectorAll('[data-del-card]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.cards = state.cards.filter((c) => c.id !== btn.dataset.delCard);
+            renderCards(); saveState();
+          });
+        });
+      };
+
+      document.getElementById('flashcardStage').addEventListener('click', () => flashInner.classList.toggle('flipped'));
+      document.querySelectorAll('.rate-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const card = state.cards.find((c) => c.id === currentCardId);
+          if (!card) return;
+          const rate = btn.dataset.rate;
+          const nextDays = rate === 'again' ? 1 : rate === 'good' ? Math.max(3, card.interval * 2) : Math.max(7, card.interval * 3);
+          card.interval = nextDays;
+          card.dueAt = Date.now() + nextDays * DAY_MS;
+          toast(`Scheduled again in ${nextDays} day${nextDays === 1 ? '' : 's'}`);
+          renderCards(); saveState();
+        });
+      });
+      document.getElementById('reviewAllBtn').addEventListener('click', () => {
+        state.cards.forEach((c) => { c.dueAt = Date.now() - 1000; });
+        renderCards(); saveState();
+      });
+      document.getElementById('addCardForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const front = document.getElementById('cardFrontInput').value.trim();
+        const back = document.getElementById('cardBackInput').value.trim();
+        if (!front || !back) return;
+        state.cards.push({ id: uid(), front, back, interval: 1, dueAt: Date.now() - 1000 });
+        e.target.reset();
+        renderCards(); saveState();
+        toast('Flashcard added');
+      });
+
+      /* ---------------- 5. FOCUS TIMER + WEB AUDIO NOISE ---------------- */
+      const RING_CIRC = 615.75;
+      let timerTotal = 25 * 60;
+      let timerLeft = timerTotal;
+      let timerId = null;
+      let activeSound = 'off';
+      let audioCtx = null, noiseNode = null, gainNode = null;
+
+      const updateTimerUI = () => {
+        const m = String(Math.floor(timerLeft / 60)).padStart(2, '0');
+        const s = String(timerLeft % 60).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+        const offset = RING_CIRC * (1 - timerLeft / Math.max(1, timerTotal));
+        document.getElementById('timerRing').setAttribute('stroke-dashoffset', offset.toFixed(2));
+        document.getElementById('sessionsCompleted').textContent = state.sessionsCompleted || 0;
+      };
+
+      const setModeActive = (btn) => {
+        document.querySelectorAll('.mode-btn').forEach((b) => {
+          b.className = `mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+            b === btn ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+          }`;
+        });
+      };
+
+      document.querySelectorAll('.mode-btn').forEach((btn, idx) => {
+        if (idx === 0) setModeActive(btn);
+        btn.addEventListener('click', () => {
+          clearInterval(timerId); timerId = null;
+          document.getElementById('timerStartBtn').textContent = 'Start';
+          timerTotal = Number(btn.dataset.min) * 60;
+          timerLeft = timerTotal;
+          document.getElementById('timerStatusLabel').textContent = btn.dataset.mode === 'focus' ? 'Ready to focus' : 'Break time ready';
+          setModeActive(btn);
+          updateTimerUI();
+        });
+      });
+
+      document.getElementById('timerStartBtn').addEventListener('click', () => {
+        const startBtn = document.getElementById('timerStartBtn');
+        if (timerId) {
+          clearInterval(timerId); timerId = null;
+          startBtn.textContent = 'Resume';
+          document.getElementById('timerStatusLabel').textContent = 'Paused';
+          return;
+        }
+        startBtn.textContent = 'Pause';
+        document.getElementById('timerStatusLabel').textContent = 'Running...';
+        timerId = setInterval(() => {
+          if (timerLeft <= 1) {
+            clearInterval(timerId); timerId = null;
+            timerLeft = 0;
+            startBtn.textContent = 'Start';
+            document.getElementById('timerStatusLabel').textContent = 'Completed!';
+            state.sessionsCompleted = (state.sessionsCompleted || 0) + 1;
+            saveState();
+            updateTimerUI();
+            toast('Timer complete! Great work.');
+            return;
+          }
+          timerLeft--;
+          updateTimerUI();
+        }, 1000);
+      });
+
+      document.getElementById('timerResetBtn').addEventListener('click', () => {
+        clearInterval(timerId); timerId = null;
+        timerLeft = timerTotal;
+        document.getElementById('timerStartBtn').textContent = 'Start';
+        document.getElementById('timerStatusLabel').textContent = 'Ready to focus';
+        updateTimerUI();
+      });
+
+      const stopSound = () => {
+        if (noiseNode) { try { noiseNode.stop(); noiseNode.disconnect(); } catch (e) {} noiseNode = null; }
+      };
+
+      const startSound = (type) => {
+        stopSound();
+        activeSound = type;
+        document.querySelectorAll('.sound-btn').forEach((b) => {
+          const on = b.dataset.sound === type;
+          b.className = `sound-btn px-3 py-3 rounded-xl border text-sm font-semibold transition ${
+            on ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+          }`;
+        });
+        if (type === 'off') return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const bufSize = 2 * audioCtx.sampleRate;
+          const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < bufSize; i++) {
+            const white = Math.random() * 2 - 1;
+            if (type === 'brown') {
+              data[i] = (lastOut + 0.02 * white) / 1.02;
+              lastOut = data[i];
+              data[i] *= 3.2;
+            } else if (type === 'rain') {
+              data[i] = (lastOut + 0.08 * white) / 1.08;
+              lastOut = data[i];
+              data[i] *= 1.8;
+            } else {
+              data[i] = white * 0.45;
+            }
+          }
+          noiseNode = audioCtx.createBufferSource();
+          noiseNode.buffer = buffer;
+          noiseNode.loop = true;
+          gainNode = audioCtx.createGain();
+          gainNode.gain.value = (Number(document.getElementById('volumeSlider').value) / 100) * 0.45;
+          noiseNode.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          noiseNode.start();
+        } catch (e) {
+          toast('Audio not supported in this browser', 'error');
+        }
+      };
+
+      document.querySelectorAll('.sound-btn').forEach((b) => b.addEventListener('click', () => startSound(b.dataset.sound)));
+      document.getElementById('volumeSlider').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        document.getElementById('volumeVal').textContent = `${v}%`;
+        if (gainNode) gainNode.gain.value = (v / 100) * 0.45;
+      });
+      startSound('off');
+
+      /* ---------------- 6. KANBAN BOARD ---------------- */
+      let draggedId = null;
+      const priorityBadge = {
+        high: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
+        medium: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+        low: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+      };
+
+      const renderKanban = () => {
+        ['todo', 'doing', 'done'].forEach((col) => {
+          const items = state.kanban.filter((k) => k.col === col);
+          document.getElementById(`count-${col}`).textContent = items.length;
+          const container = document.getElementById(`col-${col}`);
+          container.innerHTML = items.map((item) => `
+            <div draggable="true" data-task-id="${item.id}" class="task-card rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-3.5 shadow-sm cursor-grab active:cursor-grabbing space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-sm font-medium leading-snug">${escapeHtml(item.title)}</div>
+                <button type="button" data-del-task="${item.id}" class="text-xs text-slate-400 hover:text-rose-500">×</button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${priorityBadge[item.priority] || priorityBadge.medium}">${escapeHtml(item.priority)}</span>
+                <div class="flex gap-1">
+                  ${col !== 'todo' ? `<button type="button" data-move="${item.id}" data-dir="prev" title="Move left" class="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-xs hover:bg-slate-100 dark:hover:bg-slate-800">←</button>` : ''}
+                  ${col !== 'done' ? `<button type="button" data-move="${item.id}" data-dir="next" title="Move right" class="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-xs hover:bg-slate-100 dark:hover:bg-slate-800">→</button>` : ''}
+                </div>
+              </div>
+            </div>`).join('');
+
+          container.querySelectorAll('.task-card').forEach((card) => {
+            card.addEventListener('dragstart', () => { draggedId = card.dataset.taskId; card.classList.add('opacity-50'); });
+            card.addEventListener('dragend', () => { card.classList.remove('opacity-50'); });
+          });
+          container.querySelectorAll('[data-del-task]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.kanban = state.kanban.filter((k) => k.id !== btn.dataset.delTask);
+              renderKanban(); saveState();
+            });
+          });
+          container.querySelectorAll('[data-move]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const cols = ['todo', 'doing', 'done'];
+              const task = state.kanban.find((k) => k.id === btn.dataset.move);
+              if (!task) return;
+              const idx = cols.indexOf(task.col);
+              const nextIdx = btn.dataset.dir === 'next' ? Math.min(2, idx + 1) : Math.max(0, idx - 1);
+              task.col = cols[nextIdx];
+              renderKanban(); saveState();
+            });
+          });
+        });
+      };
+
+      document.querySelectorAll('.kanban-col').forEach((colEl) => {
+        colEl.addEventListener('dragover', (e) => { e.preventDefault(); colEl.classList.add('drag-over'); });
+        colEl.addEventListener('dragleave', () => colEl.classList.remove('drag-over'));
+        colEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          colEl.classList.remove('drag-over');
+          const task = state.kanban.find((k) => k.id === draggedId);
+          if (task) { task.col = colEl.dataset.col; renderKanban(); saveState(); }
+          draggedId = null;
+        });
+      });
+
+      document.getElementById('addTaskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('taskTitleInput').value.trim();
+        const priority = document.getElementById('taskPriorityInput').value;
+        if (!title) return;
+        state.kanban.unshift({ id: uid(), title, col: 'todo', priority });
+        e.target.reset();
+        renderKanban(); saveState();
+        toast('Task added');
+      });
+
+      // Init all views
+      switchTab(state.activeTab || 'split');
+      renderSplit();
+      renderExams();
+      renderCards();
+      updateTimerUI();
+      renderKanban();
+    })();
+  </script>
+</body>
+</html>
